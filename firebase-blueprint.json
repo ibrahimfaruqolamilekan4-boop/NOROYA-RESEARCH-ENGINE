@@ -1,0 +1,43 @@
+{
+  "entities": {
+    "ResearchProject": {
+      "title": "ResearchProject",
+      "description": "A saved student research project containing messages, sources, and generated PDF documents.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique project identifier" },
+        "ownerUid": { "type": "string", "description": "User UID of the project owner" },
+        "title": { "type": "string", "description": "Title of the research project" },
+        "field": { "type": "string", "description": "Academic field (history, science, religion, education, or other)" },
+        "createdAt": { "type": "number", "description": "Creation timestamp in ms" },
+        "updatedAt": { "type": "number", "description": "Last updated timestamp in ms" }
+      },
+      "required": ["id", "ownerUid", "title", "createdAt", "updatedAt"]
+    },
+    "ResearchMessage": {
+      "title": "ResearchMessage",
+      "description": "A single user or assistant research message within a project.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique message identifier" },
+        "projectId": { "type": "string", "description": "Parent project ID" },
+        "ownerUid": { "type": "string", "description": "User UID of the message owner" },
+        "role": { "type": "string", "enum": ["user", "assistant"], "description": "Message sender role" },
+        "content": { "type": "string", "description": "Markdown content of the message" },
+        "timestamp": { "type": "number", "description": "Message timestamp in ms" },
+        "canOfferPdf": { "type": "boolean", "description": "Whether a research PDF can be offered for this response" }
+      },
+      "required": ["id", "projectId", "ownerUid", "role", "content", "timestamp"]
+    }
+  },
+  "firestore": {
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/ResearchProject" },
+      "description": "Stores user research projects"
+    },
+    "/projects/{projectId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ResearchMessage" },
+      "description": "Stores ordered conversation messages, sources, and PDF references for a project"
+    }
+  }
+}

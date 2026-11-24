@@ -1,0 +1,6 @@
+{
+  "name": "NOROYA AI - Islamic Companion",
+  "description": "An Islamic companion grounded in the Quran and authentic Sunnah, providing compassionate guidance, verified citations, prayer times, dhikr, and reflection.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

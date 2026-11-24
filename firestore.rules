@@ -1,0 +1,80 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: projects
+    // Document ID: {projectId}
+    // Fields:
+    //   - id: string (required, 1..120 chars)
+    //   - ownerUid: string (required, immutable, matches request.auth.uid)
+    //   - title: string (required, 1..250 chars)
+    //   - field: string (optional, 1..80 chars)
+    //   - createdAt: number (required, immutable)
+    //   - updatedAt: number (required)
+    //
+    // Subcollection: projects/{projectId}/messages
+    // Document ID: {messageId}
+    // Fields:
+    //   - id: string (required, 1..120 chars)
+    //   - projectId: string (required, immutable)
+    //   - ownerUid: string (required, immutable, matches request.auth.uid)
+    //   - role: string (required, 'user' or 'assistant')
+    //   - content: string (required, 1..100000 chars)
+    //   - timestamp: number (required)
+    //   - canOfferPdf: bool (optional)
+    //   - sources: list (optional)
+    //   - compiledPdf: map (optional)
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isValidProject(data) {
+      return data.keys().hasAll(['id', 'ownerUid', 'title', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['id', 'ownerUid', 'title', 'field', 'createdAt', 'updatedAt']) &&
+             data.id is string && data.id.size() > 0 && data.id.size() <= 120 &&
+             data.ownerUid is string && data.ownerUid == request.auth.uid &&
+             data.title is string && data.title.size() > 0 && data.title.size() <= 250 &&
+             (!('field' in data) || (data.field is string && data.field.size() <= 80)) &&
+             data.createdAt is number &&
+             data.updatedAt is number;
+    }
+
+    function isValidMessage(data) {
+      return data.keys().hasAll(['id', 'projectId', 'ownerUid', 'role', 'content', 'timestamp']) &&
+             data.keys().hasOnly(['id', 'projectId', 'ownerUid', 'role', 'content', 'timestamp', 'canOfferPdf', 'sources', 'compiledPdf', 'pdfDeclined', 'field']) &&
+             data.id is string && data.id.size() > 0 && data.id.size() <= 120 &&
+             data.projectId is string && data.projectId.size() > 0 && data.projectId.size() <= 120 &&
+             data.ownerUid is string && data.ownerUid == request.auth.uid &&
+             (data.role == 'user' || data.role == 'assistant') &&
+             data.content is string && data.content.size() > 0 && data.content.size() <= 100000 &&
+             data.timestamp is number;
+    }
+
+    match /projects/{projectId} {
+      allow read: if isAuthenticated() && resource.data.ownerUid == request.auth.uid;
+      allow create: if isAuthenticated() && isValidProject(request.resource.data);
+      allow update: if isAuthenticated() &&
+                    resource.data.ownerUid == request.auth.uid &&
+                    request.resource.data.ownerUid == resource.data.ownerUid &&
+                    request.resource.data.createdAt == resource.data.createdAt &&
+                    isValidProject(request.resource.data);
+      allow delete: if isAuthenticated() && resource.data.ownerUid == request.auth.uid;
+
+      match /messages/{messageId} {
+        allow read: if isAuthenticated() && resource.data.ownerUid == request.auth.uid;
+        allow create: if isAuthenticated() && isValidMessage(request.resource.data);
+        allow update: if isAuthenticated() &&
+                      resource.data.ownerUid == request.auth.uid &&
+                      request.resource.data.ownerUid == resource.data.ownerUid &&
+                      request.resource.data.projectId == resource.data.projectId &&
+                      isValidMessage(request.resource.data);
+        allow delete: if isAuthenticated() && resource.data.ownerUid == request.auth.uid;
+      }
+    }
+  }
+}
